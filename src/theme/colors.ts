@@ -1,4 +1,4 @@
-export const COLORS = {
+ export const COLORS = {
   orange: '#FF8200',
   orangeFonce: '#E57200',
   blanc: '#FFFFFF',
