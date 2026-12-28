@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Ivoire-quiz",
+    "slug": "ivoir-quiz",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#FF8200"
+    },
+    "android": {
+      "package": "com.ivoirquiz.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#FF8200"
+      }
+    }
+  }
+}
