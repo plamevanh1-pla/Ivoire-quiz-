@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Alert, Vibration } from 'react-native';
+import * as Speech from 'expo-speech';
+import { Audio } from 'expo-av';
 import { COLORS } from '../theme/colors';
 import { QUESTIONS_LOCALES } from '../data/questionsCI';
 import { supabase } from '../config/supabase';
@@ -11,7 +13,11 @@ export default function QuizScreen({ route, navigation }: any) {
       ? QUESTIONS_LOCALES
       : QUESTIONS_LOCALES.filter((q) => q.categorie === categorie);
 
-  const questionsJeu = listeQuestions.length > 0 ? listeQuestions.slice(0, 10) : QUESTIONS_LOCALES;
+  // Mélange aléatoire et sélection de 10 questions par partie
+  const [questionsJeu] = useState(() => {
+    const base = listeQuestions.length > 0 ? [...listeQuestions] : [...QUESTIONS_LOCALES];
+    return base.sort(() => Math.random() - 0.5).slice(0, 10);
+  });
 
   const [index, setIndex] = useState(0);
   const [score, setScore] = useState(0);
@@ -21,12 +27,52 @@ export default function QuizScreen({ route, navigation }: any) {
   const questionActuelle = questionsJeu[index];
   const couleursBoutons = [COLORS.bleu, COLORS.orange, COLORS.vert, COLORS.violet];
 
+  // Fonction pour jouer un son bref (tic-tac / alarme)
+  const jouerSonChrono = async (type: 'tic' | 'fin') => {
+    try {
+      const uri =
+        type === 'tic'
+          ? 'https://google.com'
+          : 'https://google.com';
+      const { sound } = await Audio.Sound.createAsync({ uri }, { shouldPlay: true });
+      setTimeout(() => sound.unloadAsync(), 1500);
+    } catch (e) {}
+  };
+
+  // Fonction Voix de l'IA pour lire la réponse et l'explication
+  const parlerIA = (texte: string) => {
+    Speech.stop();
+    Speech.speak(texte, {
+      language: 'fr-FR',
+      pitch: 1.0,
+      rate: 0.95,
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      Speech.stop();
+    };
+  }, []);
+
   useEffect(() => {
     if (choixFait !== null) return;
+
     if (chrono === 0) {
       setChoixFait(-1);
+      Vibration.vibrate(400);
+      jouerSonChrono('fin');
+      const bonneTexte = questionActuelle.options[questionActuelle.bonne_reponse];
+      parlerIA(`Temps écoulé ! La bonne réponse était : ${bonneTexte}. ${questionActuelle.explication}`);
       return;
     }
+
+    // Sonnerie tic-tac sur les 5 dernières secondes
+    if (chrono <= 5) {
+      jouerSonChrono('tic');
+      Vibration.vibrate(80);
+    }
+
     const timer = setTimeout(() => setChrono(chrono - 1), 1000);
     return () => clearTimeout(timer);
   }, [chrono, choixFait]);
@@ -34,12 +80,19 @@ export default function QuizScreen({ route, navigation }: any) {
   const repondre = (optionIndex: number) => {
     if (choixFait !== null) return;
     setChoixFait(optionIndex);
+    const bonneTexte = questionActuelle.options[questionActuelle.bonne_reponse];
+
     if (optionIndex === questionActuelle.bonne_reponse) {
       setScore(score + 10);
+      parlerIA(`Bravo ! Bonne réponse : ${bonneTexte}. ${questionActuelle.explication}`);
+    } else {
+      Vibration.vibrate(250);
+      parlerIA(`Dommage ! La bonne réponse est : ${bonneTexte}. ${questionActuelle.explication}`);
     }
   };
 
   const suivant = () => {
+    Speech.stop();
     if (index + 1 < questionsJeu.length) {
       setIndex(index + 1);
       setChoixFait(null);
@@ -50,7 +103,7 @@ export default function QuizScreen({ route, navigation }: any) {
   };
 
   const signalerErreur = async () => {
-    await supabase.from('signalements').insert({
+    await supabase.from('iq_signalements').insert({
       question_id: questionActuelle.id,
       message: 'Signalement depuis Ivoire-quiz',
     });
@@ -63,7 +116,7 @@ export default function QuizScreen({ route, navigation }: any) {
       <View style={styles.topBar}>
         <Text style={styles.infoText}>Question {index + 1}/{questionsJeu.length}</Text>
         <View style={[styles.chronoBadge, { backgroundColor: chrono <= 5 ? COLORS.rouge : COLORS.vert }]}>
-          <Text style={styles.chronoText}>⏱ {chrono}s</Text>
+          <Text style={styles.chronoText}>🔔 {chrono}s</Text>
         </View>
         <Text style={styles.infoText}>{score} pts</Text>
       </View>
@@ -94,13 +147,19 @@ export default function QuizScreen({ route, navigation }: any) {
         );
       })}
 
-      {/* Explication immédiate */}
+      {/* Explication immédiate + Bouton réécouter l'IA */}
       {choixFait !== null && (
         <View style={styles.explicationBox}>
           <Text style={styles.explicationText}>
             {choixFait === -1 ? '⏰ Temps écoulé ! ' : ''}
             {questionActuelle.explication}
           </Text>
+          <TouchableOpacity
+            style={styles.btnVoix}
+            onPress={() => parlerIA(questionActuelle.explication)}
+          >
+            <Text style={styles.btnVoixText}>🔊 Réécouter la voix IA</Text>
+          </TouchableOpacity>
           <TouchableOpacity style={styles.btnSuivant} onPress={suivant}>
             <Text style={styles.btnSuivantText}>
               {index + 1 === questionsJeu.length ? 'Voir le résultat final →' : 'Question suivante →'}
@@ -123,15 +182,17 @@ const styles = StyleSheet.create({
   infoText: { fontWeight: 'bold', fontSize: 15, color: COLORS.texte },
   chronoBadge: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20 },
   chronoText: { color: COLORS.blanc, fontWeight: 'bold', fontSize: 15 },
-  questionBox: { backgroundColor: COLORS.blanc, padding: 18, borderRadius: 14, marginBottom: 16 },
+  questionBox: { backgroundColor: COLORS.blanc, padding: 18, borderRadius: 14, marginBottom: 14 },
   catLabel: { fontSize: 12, color: COLORS.orange, fontWeight: 'bold', marginBottom: 6 },
   questionText: { fontSize: 18, fontWeight: 'bold', color: COLORS.texte, lineHeight: 25 },
-  optionBtn: { padding: 15, borderRadius: 12, marginBottom: 10 },
+  optionBtn: { padding: 14, borderRadius: 12, marginBottom: 9 },
   optionText: { color: COLORS.blanc, fontSize: 16, fontWeight: 'bold' },
-  explicationBox: { backgroundColor: COLORS.blanc, padding: 14, borderRadius: 12, marginTop: 8, borderLeftWidth: 4, borderLeftColor: COLORS.vert },
-  explicationText: { fontSize: 14, color: COLORS.texte, marginBottom: 12 },
+  explicationBox: { backgroundColor: COLORS.blanc, padding: 12, borderRadius: 12, marginTop: 6, borderLeftWidth: 4, borderLeftColor: COLORS.vert },
+  explicationText: { fontSize: 14, color: COLORS.texte, marginBottom: 10 },
+  btnVoix: { backgroundColor: '#E6F5EC', padding: 9, borderRadius: 8, alignItems: 'center', marginBottom: 8 },
+  btnVoixText: { color: COLORS.vert, fontWeight: 'bold', fontSize: 13 },
   btnSuivant: { backgroundColor: COLORS.orange, padding: 13, borderRadius: 10, alignItems: 'center' },
   btnSuivantText: { color: COLORS.blanc, fontWeight: 'bold', fontSize: 15 },
-  btnSignaler: { marginTop: 'auto', alignItems: 'center', padding: 10 },
+  btnSignaler: { marginTop: 'auto', alignItems: 'center', padding: 8 },
   btnSignalerText: { color: COLORS.gris, fontSize: 12 },
 });
