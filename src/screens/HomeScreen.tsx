@@ -33,6 +33,15 @@ export default function HomeScreen({ navigation }: any) {
             style={[styles.btnSecondaire, { borderColor: COLORS.orange }]}
             onPress={() => navigation.navigate('Leaderboard')}
           >
+               <TouchableOpacity
+  style={{ marginTop: 10, alignItems: 'center' }}
+  onPress={() => navigation.navigate('RulesPrivacy')}
+>
+  <Text style={{ color: COLORS.gris, fontSize: 13, fontWeight: 'bold' }}>
+    📖 Comment jouer & Politique de confidentialité
+  </Text>
+</TouchableOpacity>
+            
             <Text style={[styles.btnSecTexte, { color: COLORS.orange }]}>🏆 Classement</Text>
           </TouchableOpacity>
 
