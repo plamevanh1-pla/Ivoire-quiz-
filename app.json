@@ -1,4 +1,4 @@
-  {
+{
   "expo": {
     "name": "Ivoire-quiz",
     "slug": "ivoire-quiz",
@@ -18,6 +18,11 @@
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#FF8200"
       }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "5af45034-6e45-4cfb-886e-8252246fa2c9"
+      }
     }
   }
-  }
+}
