@@ -8,7 +8,7 @@ import ResultScreen from './src/screens/ResultScreen';
 import LeaderboardScreen from './src/screens/LeaderboardScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import { COLORS } from './src/theme/colors';
-
+import RulesPrivacyScreen from './src/screens/RulesPrivacyScreen';
 const Stack = createNativeStackNavigator();
 
 export default function App() {
