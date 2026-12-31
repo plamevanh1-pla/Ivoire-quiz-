@@ -1,7 +1,8 @@
- {
+  {
   "expo": {
     "name": "Ivoire-quiz",
     "slug": "ivoire-quiz",
+    "owner": "julaapp2026",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -19,7 +20,4 @@
       }
     }
   }
-}
-
-
-   
+  }
