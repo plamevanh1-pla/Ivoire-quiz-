@@ -1,11 +1,14 @@
-import React from 'react';
+ import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { COLORS } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
 import { CATEGORIES } from '../data/questionsCI';
-import RulesPrivacyScreen from './src/screens/RulesPrivacyScreen';
+
 export default function HomeScreen({ navigation }: any) {
+  const { theme } = useTheme();
+
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={[styles.container, { backgroundColor: theme.fond }]}>
       {/* Bandeau Drapeau Côte d'Ivoire */}
       <View style={styles.drapeau}>
         <View style={{ flex: 1, backgroundColor: COLORS.orange }} />
@@ -30,40 +33,40 @@ export default function HomeScreen({ navigation }: any) {
 
         <View style={styles.rowBtns}>
           <TouchableOpacity
-            style={[styles.btnSecondaire, { borderColor: COLORS.orange }]}
+            style={[styles.btnSecondaire, { borderColor: COLORS.orange, backgroundColor: theme.carte }]}
             onPress={() => navigation.navigate('Leaderboard')}
           >
-               <TouchableOpacity
-  style={{ marginTop: 10, alignItems: 'center' }}
-  onPress={() => navigation.navigate('RulesPrivacy')}
->
-  <Text style={{ color: COLORS.gris, fontSize: 13, fontWeight: 'bold' }}>
-    📖 Comment jouer & Politique de confidentialité
-  </Text>
-</TouchableOpacity>
-            
             <Text style={[styles.btnSecTexte, { color: COLORS.orange }]}>🏆 Classement</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.btnSecondaire, { borderColor: COLORS.vert }]}
+            style={[styles.btnSecondaire, { borderColor: COLORS.vert, backgroundColor: theme.carte }]}
             onPress={() => navigation.navigate('Profile')}
           >
             <Text style={[styles.btnSecTexte, { color: COLORS.vert }]}>👤 Mon Profil</Text>
           </TouchableOpacity>
         </View>
+
+        <TouchableOpacity
+          style={[styles.btnParams, { borderColor: theme.bordure, backgroundColor: theme.carte }]}
+          onPress={() => navigation.navigate('Settings')}
+        >
+          <Text style={[styles.btnSecTexte, { color: theme.texte }]}>
+            ⚙️ Paramètres, Mode Sombre & Confidentialité
+          </Text>
+        </TouchableOpacity>
       </View>
 
-      {/* Liste des 8 catégories */}
-      <Text style={styles.sectionTitre}>Choisir une catégorie</Text>
+      {/* Liste des 10 catégories */}
+      <Text style={[styles.sectionTitre, { color: theme.texte }]}>Choisir une catégorie</Text>
       {CATEGORIES.map((cat, index) => (
         <TouchableOpacity
           key={index}
-          style={styles.catCard}
+          style={[styles.catCard, { backgroundColor: theme.carte }]}
           onPress={() => navigation.navigate('Quiz', { categorie: cat })}
         >
           <Text style={styles.catNumero}>{index + 1}</Text>
-          <Text style={styles.catNom}>{cat}</Text>
+          <Text style={[styles.catNom, { color: theme.texte }]}>{cat}</Text>
           <Text style={styles.catFleche}>→</Text>
         </TouchableOpacity>
       ))}
@@ -73,7 +76,7 @@ export default function HomeScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.fond },
+  container: { flex: 1 },
   drapeau: { flexDirection: 'row', height: 8 },
   header: { backgroundColor: COLORS.orange, padding: 24, alignItems: 'center' },
   titre: { fontSize: 24, fontWeight: 'bold', color: COLORS.blanc, marginBottom: 6 },
@@ -90,18 +93,23 @@ const styles = StyleSheet.create({
   rowBtns: { flexDirection: 'row', gap: 10 },
   btnSecondaire: {
     flex: 1,
-    backgroundColor: COLORS.blanc,
     padding: 12,
     borderRadius: 10,
     borderWidth: 2,
     alignItems: 'center',
   },
+  btnParams: {
+    marginTop: 10,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
   btnSecTexte: { fontWeight: 'bold', fontSize: 14 },
-  sectionTitre: { fontSize: 17, fontWeight: 'bold', color: COLORS.texte, marginHorizontal: 16, marginBottom: 10 },
+  sectionTitre: { fontSize: 17, fontWeight: 'bold', marginHorizontal: 16, marginBottom: 10 },
   catCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.blanc,
     marginHorizontal: 16,
     marginBottom: 10,
     padding: 14,
@@ -110,6 +118,8 @@ const styles = StyleSheet.create({
     borderLeftColor: COLORS.orange,
   },
   catNumero: { fontWeight: 'bold', color: COLORS.vert, marginRight: 12, fontSize: 15 },
-  catNom: { flex: 1, fontSize: 15, fontWeight: '600', color: COLORS.texte },
+  catNom: { flex: 1, fontSize: 15, fontWeight: '600' },
   catFleche: { fontSize: 18, color: COLORS.orange, fontWeight: 'bold' },
 });
+
+ 
