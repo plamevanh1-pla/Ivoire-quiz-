@@ -19,7 +19,7 @@
         "backgroundColor": "#FF8200"
       }
     },
-         "extra": {
+    "extra": {
       "eas": {
         "projectId": "5af45034-6e45-4cfb-886e-8252246fa2c9"
       }
@@ -34,3 +34,5 @@
         }
       ]
     ]
+  }
+}
