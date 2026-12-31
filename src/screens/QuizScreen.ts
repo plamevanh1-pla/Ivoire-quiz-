@@ -23,11 +23,11 @@ export default function QuizScreen({ route, navigation }: any) {
   const [score, setScore] = useState(0);
   const [chrono, setChrono] = useState(20);
   const [choixFait, setChoixFait] = useState<number | null>(null);
-
+Fonction
   const questionActuelle = questionsJeu[index];
   const couleursBoutons = [COLORS.bleu, COLORS.orange, COLORS.vert, COLORS.violet];
 
-  // Fonction pour jouer un son bref (tic-tac / alarme)
+  //  pour jouer un son bref (tic-tac / alarme)
   const jouerSonChrono = async (type: 'tic' | 'fin') => {
     try {
       const uri =
@@ -39,15 +39,21 @@ export default function QuizScreen({ route, navigation }: any) {
     } catch (e) {}
   };
 
-  // Fonction Voix de l'IA pour lire la réponse et l'explication
-  const parlerIA = (texte: string) => {
+    const parlerIA = async (texte: string) => {
     Speech.stop();
+    const voixDispos = await Speech.getAvailableVoicesAsync();
+    const meilleureVoix = voixDispos.find(
+      (v) => v.language.includes('fr') && (v.quality === 'Enhanced' || v.name.toLowerCase().includes('network'))
+    );
+
     Speech.speak(texte, {
       language: 'fr-FR',
-      pitch: 1.0,
-      rate: 0.95,
+      voice: meilleureVoix ? meilleureVoix.identifier : undefined,
+      pitch: 1.05,
+      rate: 1.15, // Plus dynamique et naturel
     });
   };
+  
 
   useEffect(() => {
     return () => {
