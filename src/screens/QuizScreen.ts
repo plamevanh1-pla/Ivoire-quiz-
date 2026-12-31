@@ -50,10 +50,10 @@ export default function QuizScreen({ route, navigation }: any) {
     };
   }, []);
 
-  const couleurBordureAnimee = lumiereAnim.interpolate({
-    inputRange:,
-    outputRange: [COLORS.orange, '#FFD700', COLORS.vert, COLORS.orange],
-  });
+    const couleurBordureAnimee = lumiereAnim.interpolate({
+  inputRange: [0, 0.33, 0.66, 1],
+  outputRange: [COLORS.orange, '#FFD700', COLORS.vert, COLORS.orange],
+});
 
   // Position du point lumineux qui tourne sur les 4 côtés du cadre
   const posGauche = pointLumineux.interpolate({
