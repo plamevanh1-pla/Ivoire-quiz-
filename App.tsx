@@ -27,6 +27,8 @@ export default function App() {
         <Stack.Screen name="Result" component={ResultScreen} options={{ title: 'Résultat' }} />
         <Stack.Screen name="Leaderboard" component={LeaderboardScreen} options={{ title: 'Classement' }} />
         <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: 'Mon Profil' }} />
+        <Stack.Screen name="RulesPrivacy" component={RulesPrivacyScreen} options={{ title: 'Règles & Confidentialité' }} />
+        
       </Stack.Navigator>
     </NavigationContainer>
   );
