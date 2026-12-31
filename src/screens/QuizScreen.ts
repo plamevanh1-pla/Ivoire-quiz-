@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Alert, Vibration } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Alert, Vibration, Animated } from 'react-native';
 import * as Speech from 'expo-speech';
 import { Audio } from 'expo-av';
 import { COLORS } from '../theme/colors';
@@ -13,7 +13,6 @@ export default function QuizScreen({ route, navigation }: any) {
       ? QUESTIONS_LOCALES
       : QUESTIONS_LOCALES.filter((q) => q.categorie === categorie);
 
-  // Mélange aléatoire et sélection de 10 questions par partie
   const [questionsJeu] = useState(() => {
     const base = listeQuestions.length > 0 ? [...listeQuestions] : [...QUESTIONS_LOCALES];
     return base.sort(() => Math.random() - 0.5).slice(0, 10);
@@ -23,11 +22,52 @@ export default function QuizScreen({ route, navigation }: any) {
   const [score, setScore] = useState(0);
   const [chrono, setChrono] = useState(20);
   const [choixFait, setChoixFait] = useState<number | null>(null);
-Fonction
+
+  // Animation du jeu de lumière autour de la question
+  const lumiereAnim = useRef(new Animated.Value(0)).current;
+  const pointLumineux = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const boucleCouleur = Animated.loop(
+      Animated.timing(lumiereAnim, {
+        toValue: 3,
+        duration: 2400,
+        useNativeDriver: false,
+      })
+    );
+    const boucleCircuit = Animated.loop(
+      Animated.timing(pointLumineux, {
+        toValue: 4,
+        duration: 2000,
+        useNativeDriver: false,
+      })
+    );
+    boucleCouleur.start();
+    boucleCircuit.start();
+    return () => {
+      boucleCouleur.stop();
+      boucleCircuit.stop();
+    };
+  }, []);
+
+  const couleurBordureAnimee = lumiereAnim.interpolate({
+    inputRange:,
+    outputRange: [COLORS.orange, '#FFD700', COLORS.vert, COLORS.orange],
+  });
+
+  // Position du point lumineux qui tourne sur les 4 côtés du cadre
+  const posGauche = pointLumineux.interpolate({
+    inputRange:,
+    outputRange: ['0%', '92%', '92%', '0%', '0%'],
+  });
+  const posHaut = pointLumineux.interpolate({
+    inputRange:,
+    outputRange: ['0%', '0%', '88%', '88%', '0%'],
+  });
+
   const questionActuelle = questionsJeu[index];
   const couleursBoutons = [COLORS.bleu, COLORS.orange, COLORS.vert, COLORS.violet];
 
-  //  pour jouer un son bref (tic-tac / alarme)
   const jouerSonChrono = async (type: 'tic' | 'fin') => {
     try {
       const uri =
@@ -39,21 +79,19 @@ Fonction
     } catch (e) {}
   };
 
-    const parlerIA = async (texte: string) => {
+  const parlerIA = async (texte: string) => {
     Speech.stop();
     const voixDispos = await Speech.getAvailableVoicesAsync();
     const meilleureVoix = voixDispos.find(
       (v) => v.language.includes('fr') && (v.quality === 'Enhanced' || v.name.toLowerCase().includes('network'))
     );
-
     Speech.speak(texte, {
       language: 'fr-FR',
       voice: meilleureVoix ? meilleureVoix.identifier : undefined,
       pitch: 1.05,
-      rate: 1.15, // Plus dynamique et naturel
+      rate: 1.15,
     });
   };
-  
 
   useEffect(() => {
     return () => {
@@ -73,7 +111,6 @@ Fonction
       return;
     }
 
-    // Sonnerie tic-tac sur les 5 dernières secondes
     if (chrono <= 5) {
       jouerSonChrono('tic');
       Vibration.vibrate(80);
@@ -118,7 +155,7 @@ Fonction
 
   return (
     <View style={styles.container}>
-      {/* Barre supérieure : Progression + Chrono 20s + Score */}
+      {/* Barre supérieure */}
       <View style={styles.topBar}>
         <Text style={styles.infoText}>Question {index + 1}/{questionsJeu.length}</Text>
         <View style={[styles.chronoBadge, { backgroundColor: chrono <= 5 ? COLORS.rouge : COLORS.vert }]}>
@@ -127,11 +164,30 @@ Fonction
         <Text style={styles.infoText}>{score} pts</Text>
       </View>
 
-      {/* Question */}
-      <View style={styles.questionBox}>
+      {/* Cadre de Question avec Jeu de Lumière Circulant */}
+      <Animated.View
+        style={[
+          styles.questionBox,
+          {
+            borderColor: couleurBordureAnimee,
+            shadowColor: couleurBordureAnimee,
+          },
+        ]}
+      >
+        {/* Étincelle lumineuse qui fait le tour du cadre */}
+        <Animated.View
+          style={[
+            styles.etincelle,
+            {
+              left: posGauche,
+              top: posHaut,
+              backgroundColor: couleurBordureAnimee,
+            },
+          ]}
+        />
         <Text style={styles.catLabel}>{questionActuelle.categorie}</Text>
         <Text style={styles.questionText}>{questionActuelle.question}</Text>
-      </View>
+      </Animated.View>
 
       {/* 4 Propositions colorées */}
       {questionActuelle.options.map((opt, i) => {
@@ -153,17 +209,14 @@ Fonction
         );
       })}
 
-      {/* Explication immédiate + Bouton réécouter l'IA */}
+      {/* Explication immédiate + Voix IA */}
       {choixFait !== null && (
         <View style={styles.explicationBox}>
           <Text style={styles.explicationText}>
             {choixFait === -1 ? '⏰ Temps écoulé ! ' : ''}
             {questionActuelle.explication}
           </Text>
-          <TouchableOpacity
-            style={styles.btnVoix}
-            onPress={() => parlerIA(questionActuelle.explication)}
-          >
+          <TouchableOpacity style={styles.btnVoix} onPress={() => parlerIA(questionActuelle.explication)}>
             <Text style={styles.btnVoixText}>🔊 Réécouter la voix IA</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.btnSuivant} onPress={suivant}>
@@ -184,11 +237,29 @@ Fonction
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.fond, padding: 16 },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   infoText: { fontWeight: 'bold', fontSize: 15, color: COLORS.texte },
   chronoBadge: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20 },
   chronoText: { color: COLORS.blanc, fontWeight: 'bold', fontSize: 15 },
-  questionBox: { backgroundColor: COLORS.blanc, padding: 18, borderRadius: 14, marginBottom: 14 },
+  questionBox: {
+    backgroundColor: COLORS.blanc,
+    padding: 18,
+    borderRadius: 16,
+    marginBottom: 14,
+    borderWidth: 3,
+    elevation: 6,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 8,
+    overflow: 'hidden',
+  },
+  etincelle: {
+    position: 'absolute',
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    opacity: 0.85,
+  },
   catLabel: { fontSize: 12, color: COLORS.orange, fontWeight: 'bold', marginBottom: 6 },
   questionText: { fontSize: 18, fontWeight: 'bold', color: COLORS.texte, lineHeight: 25 },
   optionBtn: { padding: 14, borderRadius: 12, marginBottom: 9 },
@@ -202,3 +273,5 @@ const styles = StyleSheet.create({
   btnSignaler: { marginTop: 'auto', alignItems: 'center', padding: 8 },
   btnSignalerText: { color: COLORS.gris, fontSize: 12 },
 });
+ 
+       
