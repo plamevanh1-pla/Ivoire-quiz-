@@ -50,18 +50,18 @@ export default function QuizScreen({ route, navigation }: any) {
     };
   }, []);
 
-    const couleurBordureAnimee = lumiereAnim.interpolate({
-  inputRange: [0, 0.33, 0.66, 1],
-  outputRange: [COLORS.orange, '#FFD700', COLORS.vert, COLORS.orange],
-});
+  const couleurBordureAnimee = lumiereAnim.interpolate({
+    inputRange: [0, 1, 2, 3],
+    outputRange: [COLORS.orange, '#FFD700', COLORS.vert, COLORS.orange],
+  });
 
   // Position du point lumineux qui tourne sur les 4 côtés du cadre
   const posGauche = pointLumineux.interpolate({
-    inputRange:,
+    inputRange: [0, 1, 2, 3, 4],
     outputRange: ['0%', '92%', '92%', '0%', '0%'],
   });
   const posHaut = pointLumineux.interpolate({
-    inputRange:,
+    inputRange: [0, 1, 2, 3, 4],
     outputRange: ['0%', '0%', '88%', '88%', '0%'],
   });
 
@@ -273,5 +273,5 @@ const styles = StyleSheet.create({
   btnSignaler: { marginTop: 'auto', alignItems: 'center', padding: 8 },
   btnSignalerText: { color: COLORS.gris, fontSize: 12 },
 });
- 
-       
+
+
