@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { COLORS } from '../theme/colors';
 import { CATEGORIES } from '../data/questionsCI';
-
+import RulesPrivacyScreen from './src/screens/RulesPrivacyScreen';
 export default function HomeScreen({ navigation }: any) {
   return (
     <ScrollView style={styles.container}>
