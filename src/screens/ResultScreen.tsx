@@ -2,25 +2,46 @@ import React, { useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { COLORS } from '../theme/colors';
-
+import { supabase } from '../config/supabase';
 export default function ResultScreen({ route, navigation }: any) {
   const { score, total, categorie } = route.params;
 
-  useEffect(() => {
-    const sauverHistorique = async () => {
+     useEffect(() => {
+    const sauverTout = async () => {
       try {
+        // 1. Sauvegarde locale
         const brut = await AsyncStorage.getItem('ivoire_quiz_historique');
         const liste = brut ? JSON.parse(brut) : [];
-        liste.unshift({
-          categorie,
-          score,
-          total,
-          date: new Date().toLocaleDateString('fr-FR'),
-        });
+        liste.unshift({ categorie, score, total, date: new Date().toLocaleDateString('fr-FR') });
         await AsyncStorage.setItem('ivoire_quiz_historique', JSON.stringify(liste.slice(0, 20)));
+
+        // 2. Sauvegarde en ligne (Classement général)
+        const pseudo = (await AsyncStorage.getItem('ivoire_quiz_pseudo')) || 'Joueur_CI';
+        const { data: existant } = await supabase
+          .from('iq_scores_publics')
+          .select('*')
+          .eq('pseudo', pseudo)
+          .single();
+
+        if (existant) {
+          await supabase
+            .from('iq_scores_publics')
+            .update({
+              points_totaux: existant.points_totaux + score,
+              parties_jouees: existant.parties_jouees + 1,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', existant.id);
+        } else {
+          await supabase.from('iq_scores_publics').insert({
+            pseudo,
+            points_totaux: score,
+            parties_jouees: 1,
+          });
+        }
       } catch (e) {}
     };
-    sauverHistorique();
+    sauverTout();
   }, []);
 
   return (
