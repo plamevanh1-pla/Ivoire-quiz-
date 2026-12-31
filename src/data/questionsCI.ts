@@ -185,7 +185,7 @@ export const QUESTIONS_LOCALES: Question[] = [
     bonne_reponse: 1,
     explication: "Alpha Blondy (Seydou Koné) est mondialement reconnu comme une légende du reggae africain.",
   },
-];
+
   // --- GASTRONOMIE IVOIRIENNE (21 à 28) ---
   {
     id: '21',
