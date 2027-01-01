@@ -3,10 +3,12 @@ import { View, Text, TouchableOpacity, StyleSheet, Alert, Vibration, Animated } 
 import * as Speech from 'expo-speech';
 import { Audio } from 'expo-av';
 import { COLORS } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
 import { QUESTIONS_LOCALES } from '../data/questionsCI';
 import { supabase } from '../config/supabase';
 
 export default function QuizScreen({ route, navigation }: any) {
+  const { theme } = useTheme();
   const { categorie } = route.params;
   const listeQuestions =
     categorie === 'Toutes'
@@ -23,24 +25,15 @@ export default function QuizScreen({ route, navigation }: any) {
   const [chrono, setChrono] = useState(20);
   const [choixFait, setChoixFait] = useState<number | null>(null);
 
-  // Animation du jeu de lumière autour de la question
   const lumiereAnim = useRef(new Animated.Value(0)).current;
   const pointLumineux = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const boucleCouleur = Animated.loop(
-      Animated.timing(lumiereAnim, {
-        toValue: 3,
-        duration: 2400,
-        useNativeDriver: false,
-      })
+      Animated.timing(lumiereAnim, { toValue: 3, duration: 2400, useNativeDriver: false })
     );
     const boucleCircuit = Animated.loop(
-      Animated.timing(pointLumineux, {
-        toValue: 4,
-        duration: 2000,
-        useNativeDriver: false,
-      })
+      Animated.timing(pointLumineux, { toValue: 4, duration: 2000, useNativeDriver: false })
     );
     boucleCouleur.start();
     boucleCircuit.start();
@@ -51,17 +44,16 @@ export default function QuizScreen({ route, navigation }: any) {
   }, []);
 
   const couleurBordureAnimee = lumiereAnim.interpolate({
-    inputRange: [0, 1, 2, 3],
+    inputRange:,
     outputRange: [COLORS.orange, '#FFD700', COLORS.vert, COLORS.orange],
   });
 
-  // Position du point lumineux qui tourne sur les 4 côtés du cadre
   const posGauche = pointLumineux.interpolate({
-    inputRange: [0, 1, 2, 3, 4],
+    inputRange:,
     outputRange: ['0%', '92%', '92%', '0%', '0%'],
   });
   const posHaut = pointLumineux.interpolate({
-    inputRange: [0, 1, 2, 3, 4],
+    inputRange:,
     outputRange: ['0%', '0%', '88%', '88%', '0%'],
   });
 
@@ -70,27 +62,43 @@ export default function QuizScreen({ route, navigation }: any) {
 
   const jouerSonChrono = async (type: 'tic' | 'fin') => {
     try {
-      const uri =
+      await Audio.setAudioModeAsync({
+        playsInSilentModeIOS: true,
+        staysActiveInBackground: false,
+      });
+
+      const fichierAudio =
         type === 'tic'
-          ? 'https://google.com'
-          : 'https://google.com';
-      const { sound } = await Audio.Sound.createAsync({ uri }, { shouldPlay: true });
-      setTimeout(() => sound.unloadAsync(), 1500);
+          ? require('../../assets/tic.mp3')
+          : require('../../assets/alarme.mp3');
+
+      const { sound } = await Audio.Sound.createAsync(fichierAudio, {
+        shouldPlay: true,
+        volume: 1.0,
+      });
+
+      sound.setOnPlaybackStatusUpdate((status) => {
+        if (status.isLoaded && status.didJustFinish) {
+          sound.unloadAsync();
+        }
+      });
     } catch (e) {}
   };
 
   const parlerIA = async (texte: string) => {
-    Speech.stop();
-    const voixDispos = await Speech.getAvailableVoicesAsync();
-    const meilleureVoix = voixDispos.find(
-      (v) => v.language.includes('fr') && (v.quality === 'Enhanced' || v.name.toLowerCase().includes('network'))
-    );
-    Speech.speak(texte, {
-      language: 'fr-FR',
-      voice: meilleureVoix ? meilleureVoix.identifier : undefined,
-      pitch: 1.05,
-      rate: 1.15,
-    });
+    try {
+      Speech.stop();
+      const voixDispos = await Speech.getAvailableVoicesAsync();
+      const meilleureVoix = voixDispos.find(
+        (v) => v.language.includes('fr') && (v.quality === 'Enhanced' || v.name.toLowerCase().includes('network'))
+      );
+      Speech.speak(texte, {
+        language: 'fr-FR',
+        voice: meilleureVoix ? meilleureVoix.identifier : undefined,
+        pitch: 1.05,
+        rate: 1.12,
+      });
+    } catch (e) {}
   };
 
   useEffect(() => {
@@ -98,6 +106,12 @@ export default function QuizScreen({ route, navigation }: any) {
       Speech.stop();
     };
   }, []);
+
+  useEffect(() => {
+    if (questionActuelle && choixFait === null) {
+      parlerIA(`Question ${index + 1}. ${questionActuelle.question}`);
+    }
+  }, [index]);
 
   useEffect(() => {
     if (choixFait !== null) return;
@@ -111,16 +125,15 @@ export default function QuizScreen({ route, navigation }: any) {
       return;
     }
 
+    jouerSonChrono('tic');
     if (chrono <= 5) {
-      jouerSonChrono('tic');
-      Vibration.vibrate(80);
+      Vibration.vibrate(100);
     }
 
     const timer = setTimeout(() => setChrono(chrono - 1), 1000);
     return () => clearTimeout(timer);
   }, [chrono, choixFait]);
-
-  const repondre = (optionIndex: number) => {
+   const repondre = (optionIndex: number) => {
     if (choixFait !== null) return;
     setChoixFait(optionIndex);
     const bonneTexte = questionActuelle.options[questionActuelle.bonne_reponse];
@@ -154,27 +167,25 @@ export default function QuizScreen({ route, navigation }: any) {
   };
 
   return (
-    <View style={styles.container}>
-      {/* Barre supérieure */}
+    <View style={[styles.container, { backgroundColor: theme.fond }]}>
       <View style={styles.topBar}>
-        <Text style={styles.infoText}>Question {index + 1}/{questionsJeu.length}</Text>
+        <Text style={[styles.infoText, { color: theme.texte }]}>Question {index + 1}/{questionsJeu.length}</Text>
         <View style={[styles.chronoBadge, { backgroundColor: chrono <= 5 ? COLORS.rouge : COLORS.vert }]}>
           <Text style={styles.chronoText}>🔔 {chrono}s</Text>
         </View>
-        <Text style={styles.infoText}>{score} pts</Text>
+        <Text style={[styles.infoText, { color: theme.texte }]}>{score} pts</Text>
       </View>
 
-      {/* Cadre de Question avec Jeu de Lumière Circulant */}
       <Animated.View
         style={[
           styles.questionBox,
           {
+            backgroundColor: theme.carte,
             borderColor: couleurBordureAnimee,
             shadowColor: couleurBordureAnimee,
           },
         ]}
       >
-        {/* Étincelle lumineuse qui fait le tour du cadre */}
         <Animated.View
           style={[
             styles.etincelle,
@@ -186,10 +197,9 @@ export default function QuizScreen({ route, navigation }: any) {
           ]}
         />
         <Text style={styles.catLabel}>{questionActuelle.categorie}</Text>
-        <Text style={styles.questionText}>{questionActuelle.question}</Text>
+        <Text style={[styles.questionText, { color: theme.texte }]}>{questionActuelle.question}</Text>
       </Animated.View>
 
-      {/* 4 Propositions colorées */}
       {questionActuelle.options.map((opt, i) => {
         let bg = couleursBoutons[i];
         if (choixFait !== null) {
@@ -209,10 +219,9 @@ export default function QuizScreen({ route, navigation }: any) {
         );
       })}
 
-      {/* Explication immédiate + Voix IA */}
       {choixFait !== null && (
-        <View style={styles.explicationBox}>
-          <Text style={styles.explicationText}>
+        <View style={[styles.explicationBox, { backgroundColor: theme.carte }]}>
+          <Text style={[styles.explicationText, { color: theme.texte }]}>
             {choixFait === -1 ? '⏰ Temps écoulé ! ' : ''}
             {questionActuelle.explication}
           </Text>
@@ -227,22 +236,20 @@ export default function QuizScreen({ route, navigation }: any) {
         </View>
       )}
 
-      {/* Bouton de signalement */}
       <TouchableOpacity style={styles.btnSignaler} onPress={signalerErreur}>
-        <Text style={styles.btnSignalerText}>⚠️ Signaler une erreur sur cette question</Text>
+        <Text style={[styles.btnSignalerText, { color: theme.sousTexte }]}>⚠️ Signaler une erreur sur cette question</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.fond, padding: 16 },
+  container: { flex: 1, padding: 16 },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  infoText: { fontWeight: 'bold', fontSize: 15, color: COLORS.texte },
+  infoText: { fontWeight: 'bold', fontSize: 15 },
   chronoBadge: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20 },
   chronoText: { color: COLORS.blanc, fontWeight: 'bold', fontSize: 15 },
   questionBox: {
-    backgroundColor: COLORS.blanc,
     padding: 18,
     borderRadius: 16,
     marginBottom: 14,
@@ -261,17 +268,17 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   catLabel: { fontSize: 12, color: COLORS.orange, fontWeight: 'bold', marginBottom: 6 },
-  questionText: { fontSize: 18, fontWeight: 'bold', color: COLORS.texte, lineHeight: 25 },
+  questionText: { fontSize: 18, fontWeight: 'bold', lineHeight: 25 },
   optionBtn: { padding: 14, borderRadius: 12, marginBottom: 9 },
   optionText: { color: COLORS.blanc, fontSize: 16, fontWeight: 'bold' },
-  explicationBox: { backgroundColor: COLORS.blanc, padding: 12, borderRadius: 12, marginTop: 6, borderLeftWidth: 4, borderLeftColor: COLORS.vert },
-  explicationText: { fontSize: 14, color: COLORS.texte, marginBottom: 10 },
+  explicationBox: { padding: 12, borderRadius: 12, marginTop: 6, borderLeftWidth: 4, borderLeftColor: COLORS.vert },
+  explicationText: { fontSize: 14, marginBottom: 10 },
   btnVoix: { backgroundColor: '#E6F5EC', padding: 9, borderRadius: 8, alignItems: 'center', marginBottom: 8 },
   btnVoixText: { color: COLORS.vert, fontWeight: 'bold', fontSize: 13 },
   btnSuivant: { backgroundColor: COLORS.orange, padding: 13, borderRadius: 10, alignItems: 'center' },
   btnSuivantText: { color: COLORS.blanc, fontWeight: 'bold', fontSize: 15 },
   btnSignaler: { marginTop: 'auto', alignItems: 'center', padding: 8 },
-  btnSignalerText: { color: COLORS.gris, fontSize: 12 },
+  btnSignalerText: { fontSize: 12 },
 });
 
-
+ 
