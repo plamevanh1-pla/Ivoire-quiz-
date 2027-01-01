@@ -1,4 +1,4 @@
- import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Modal, StyleSheet } from 'react-native';
 import { COLORS } from '../theme/colors';
 import { useTheme } from '../theme/ThemeContext';
@@ -20,7 +20,7 @@ export default function HomeScreen({ navigation }: any) {
         <TouchableOpacity onPress={() => setMenuOuvert(true)} style={styles.iconBtn}>
           <Text style={styles.iconTxt}>☰</Text>
         </TouchableOpacity>
-        <Text style={styles.topTitle}>Accueil</Text>
+        <Text style={styles.topTitle}>Ivoire-quiz 🇨🇮</Text>
         <TouchableOpacity onPress={() => navigation.navigate('Settings')} style={styles.iconBtn}>
           <Text style={styles.iconTxt}>⚙️</Text>
         </TouchableOpacity>
@@ -63,6 +63,7 @@ export default function HomeScreen({ navigation }: any) {
           </View>
         </View>
 
+        {/* LES 10 CATÉGORIES DE QUIZ */}
         <Text style={[styles.sectionTitre, { color: theme.texte }]}>Choisir une catégorie</Text>
         {CATEGORIES.map((cat, index) => (
           <TouchableOpacity
