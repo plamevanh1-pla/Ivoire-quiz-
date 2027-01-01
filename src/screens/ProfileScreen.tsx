@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../theme/ThemeContext';
 import { supabase } from '../config/supabase';
@@ -27,6 +27,7 @@ export default function ProfileScreen() {
   const [email, setEmail] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
   const [connecte, setConnecte] = useState(false);
+  const [message, setMessage] = useState('');
 
   const [scoreTotal, setScoreTotal] = useState(0);
   const [partiesJouees, setPartiesJouees] = useState(0);
@@ -65,7 +66,7 @@ export default function ProfileScreen() {
 
   const sauvegarderProfil = async () => {
     if (!pseudo.trim()) {
-      Alert.alert('Attention', 'Veuillez écrire un pseudo avant de valider.');
+      setMessage('⚠️ Veuillez écrire un pseudo avant de valider.');
       return;
     }
     try {
@@ -73,7 +74,7 @@ export default function ProfileScreen() {
       await AsyncStorage.setItem('ivoire_quiz_nom', nom.trim());
       await AsyncStorage.setItem('ivoire_quiz_avatar', avatar);
 
-      await supabase.from('iq_scores_publics').upsert(
+      const { error } = await supabase.from('iq_scores_publics').upsert(
         {
           pseudo: pseudo.trim(),
           points_totaux: scoreTotal,
@@ -83,31 +84,43 @@ export default function ProfileScreen() {
         { onConflict: 'pseudo' }
       );
 
-      Alert.alert('Profil enregistré !', `Bienvenue ${pseudo.trim()} ! Ton profil est à jour.`);
+      if (error) {
+        setMessage('⚠️ Enregistré sur cet appareil, mais erreur Supabase : ' + error.message);
+      } else {
+        setMessage(`✅ Profil enregistré ! Bienvenue ${pseudo.trim()} ! Ton profil est à jour.`);
+      }
     } catch (e) {
-      Alert.alert('Sauvegarde locale', 'Ton pseudo a été enregistré sur ce téléphone.');
+      setMessage('⚠️ Ton pseudo a été enregistré sur cet appareil seulement.');
     }
   };
+
   const gererAuth = async (type: 'connexion' | 'inscription') => {
     if (!email.trim() || motDePasse.length < 6) {
-      Alert.alert('Erreur', 'Entrez un e-mail valide et un mot de passe de 6 caractères minimum.');
+      setMessage('⚠️ Entrez un e-mail valide et un mot de passe de 6 caractères minimum.');
       return;
     }
     if (type === 'inscription') {
       const { error } = await supabase.auth.signUp({ email: email.trim(), password: motDePasse });
-      if (error) Alert.alert('Erreur inscription', error.message);
+      if (error) setMessage('⚠️ Erreur inscription : ' + error.message);
       else {
         setConnecte(true);
-        Alert.alert('Compte créé !', 'Votre compte Ivoire-quiz est actif.');
+        setMessage('✅ Compte créé ! Votre compte Ivoire-quiz est actif.');
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: motDePasse });
-      if (error) Alert.alert('Erreur connexion', error.message);
+      if (error) setMessage('⚠️ Erreur connexion : ' + error.message);
       else {
         setConnecte(true);
-        Alert.alert('Connecté !', 'Bon retour sur Ivoire-quiz.');
+        setMessage('✅ Connecté ! Bon retour sur Ivoire-quiz.');
       }
     }
+  };
+
+  const seDeconnecter = async () => {
+    await supabase.auth.signOut();
+    setConnecte(false);
+    setMotDePasse('');
+    setMessage('👋 Tu es déconnecté. À bientôt !');
   };
 
   const niveau = scoreTotal >= 500 ? 'Maître CI' : scoreTotal >= 200 ? 'Érudit' : scoreTotal >= 50 ? 'Apprenti' : 'Débutant';
@@ -170,6 +183,12 @@ export default function ProfileScreen() {
         <TouchableOpacity style={styles.btnVert} onPress={sauvegarderProfil}>
           <Text style={styles.btnTexte}>💾 Enregistrer mon profil</Text>
         </TouchableOpacity>
+
+        {message ? (
+          <Text style={{ color: theme.vert, fontWeight: 'bold', marginTop: 10, textAlign: 'center' }}>
+            {message}
+          </Text>
+        ) : null}
       </View>
 
       <View style={[styles.card, { backgroundColor: theme.carte, borderColor: theme.bordure }]}>
@@ -215,31 +234,39 @@ export default function ProfileScreen() {
         <Text style={[styles.sectionTitre, { color: theme.orange }]}>
           🔐 {connecte ? `Compte connecté (${email})` : 'Connexion / Créer un compte'}
         </Text>
-        <TextInput
-          style={[styles.input, { color: theme.texte, borderColor: theme.bordure }]}
-          value={email}
-          onChangeText={setEmail}
-          placeholder="Adresse e-mail"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          placeholderTextColor={theme.sousTexte}
-        />
-        <TextInput
-          style={[styles.input, { color: theme.texte, borderColor: theme.bordure }]}
-          value={motDePasse}
-          onChangeText={setMotDePasse}
-          placeholder="Mot de passe (6 caractères min.)"
-          secureTextEntry
-          placeholderTextColor={theme.sousTexte}
-        />
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <TouchableOpacity style={[styles.btnVert, { flex: 1 }]} onPress={() => gererAuth('connexion')}>
-            <Text style={styles.btnTexte}>Connexion</Text>
+        {connecte ? (
+          <TouchableOpacity style={styles.btnOrange} onPress={seDeconnecter}>
+            <Text style={styles.btnTexte}>Se déconnecter</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.btnOrange, { flex: 1 }]} onPress={() => gererAuth('inscription')}>
-            <Text style={styles.btnTexte}>Créer un compte</Text>
-          </TouchableOpacity>
-        </View>
+        ) : (
+          <>
+            <TextInput
+              style={[styles.input, { color: theme.texte, borderColor: theme.bordure }]}
+              value={email}
+              onChangeText={setEmail}
+              placeholder="Adresse e-mail"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              placeholderTextColor={theme.sousTexte}
+            />
+            <TextInput
+              style={[styles.input, { color: theme.texte, borderColor: theme.bordure }]}
+              value={motDePasse}
+              onChangeText={setMotDePasse}
+              placeholder="Mot de passe (6 caractères min.)"
+              secureTextEntry
+              placeholderTextColor={theme.sousTexte}
+            />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity style={[styles.btnVert, { flex: 1 }]} onPress={() => gererAuth('connexion')}>
+                <Text style={styles.btnTexte}>Connexion</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.btnOrange, { flex: 1 }]} onPress={() => gererAuth('inscription')}>
+                <Text style={styles.btnTexte}>Créer un compte</Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
       </View>
       <View style={{ height: 30 }} />
     </ScrollView>
