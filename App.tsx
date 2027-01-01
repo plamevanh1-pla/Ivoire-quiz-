@@ -1,5 +1,4 @@
- import React from 'react';
-import { TouchableOpacity, Text } from 'react-native';
+import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -29,14 +28,7 @@ export default function App() {
           <Stack.Screen
             name="Home"
             component={HomeScreen}
-            options={({ navigation }) => ({
-              title: 'Ivoire-quiz 🇨🇮',
-              headerRight: () => (
-                <TouchableOpacity onPress={() => navigation.navigate('Settings')} style={{ paddingHorizontal: 8 }}>
-                  <Text style={{ fontSize: 22 }}>⚙️</Text>
-                </TouchableOpacity>
-              ),
-            })}
+            options={{ headerShown: false }}
           />
           <Stack.Screen name="Quiz" component={QuizScreen} options={{ title: 'Partie en cours' }} />
           <Stack.Screen name="Result" component={ResultScreen} options={{ title: 'Résultat' }} />
@@ -48,3 +40,5 @@ export default function App() {
     </ThemeProvider>
   );
 }
+
+ 
