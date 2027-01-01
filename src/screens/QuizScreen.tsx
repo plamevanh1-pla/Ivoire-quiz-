@@ -43,7 +43,7 @@ export default function QuizScreen({ route, navigation }: any) {
     };
   }, []);
 
-  const couleurBordureAnimee = lumiereAnim.interpolate({
+     const couleurBordureAnimee = lumiereAnim.interpolate({
     inputRange:,
     outputRange: [COLORS.orange, '#FFD700', COLORS.vert, COLORS.orange],
   });
@@ -56,7 +56,7 @@ export default function QuizScreen({ route, navigation }: any) {
     inputRange:,
     outputRange: ['0%', '0%', '88%', '88%', '0%'],
   });
-
+  
   const questionActuelle = questionsJeu[index];
   const couleursBoutons = [COLORS.bleu, COLORS.orange, COLORS.vert, COLORS.violet];
 
