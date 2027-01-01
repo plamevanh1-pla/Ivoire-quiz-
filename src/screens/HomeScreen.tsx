@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Modal, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../theme/colors';
 import { useTheme } from '../theme/ThemeContext';
 import { CATEGORIES } from '../data/questionsCI';
 
 export default function HomeScreen({ navigation }: any) {
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const [menuOuvert, setMenuOuvert] = useState(false);
 
   const allerVers = (ecran: string, params?: any) => {
@@ -15,8 +17,7 @@ export default function HomeScreen({ navigation }: any) {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.fond }}>
-      {/* BARRE SUPÉRIEURE AVEC MENU 3 TRAITS (☰) ET PARAMÈTRES (⚙️) */}
-      <View style={styles.topNav}>
+      <View style={[styles.topNav, { paddingTop: insets.top + 8 }]}>
         <TouchableOpacity onPress={() => setMenuOuvert(true)} style={styles.iconBtn}>
           <Text style={styles.iconTxt}>☰</Text>
         </TouchableOpacity>
@@ -63,7 +64,6 @@ export default function HomeScreen({ navigation }: any) {
           </View>
         </View>
 
-        {/* LES 10 CATÉGORIES DE QUIZ */}
         <Text style={[styles.sectionTitre, { color: theme.texte }]}>Choisir une catégorie</Text>
         {CATEGORIES.map((cat, index) => (
           <TouchableOpacity
@@ -79,10 +79,9 @@ export default function HomeScreen({ navigation }: any) {
         <View style={{ height: 30 }} />
       </ScrollView>
 
-      {/* MENU LATÉRAL DES 3 TRAITS (☰) */}
       <Modal visible={menuOuvert} transparent animationType="fade">
         <View style={styles.drawerOverlay}>
-          <View style={[styles.drawerBox, { backgroundColor: theme.carte }]}>
+          <View style={[styles.drawerBox, { backgroundColor: theme.carte, paddingTop: insets.top + 22 }]}>
             <Text style={[styles.drawerHeader, { color: COLORS.orange }]}>Ivoire-quiz 🇨🇮</Text>
 
             <TouchableOpacity style={styles.drawerItem} onPress={() => allerVers('Home')}>
@@ -112,7 +111,7 @@ export default function HomeScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  topNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: COLORS.orange, paddingHorizontal: 14, paddingVertical: 8 },
+  topNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: COLORS.orange, paddingHorizontal: 14, paddingBottom: 8 },
   iconBtn: { padding: 6 },
   iconTxt: { fontSize: 22, color: COLORS.blanc, fontWeight: 'bold' },
   topTitle: { color: COLORS.blanc, fontSize: 16, fontWeight: 'bold' },
