@@ -43,19 +43,20 @@ export default function QuizScreen({ route, navigation }: any) {
     };
   }, []);
 
-     const couleurBordureAnimee = lumiereAnim.interpolate({
-    inputRange:,
+    const couleurBordureAnimee = lumiereAnim.interpolate({
+    inputRange: [0.0, 1.0, 2.0, 3.0],
     outputRange: [COLORS.orange, '#FFD700', COLORS.vert, COLORS.orange],
   });
 
   const posGauche = pointLumineux.interpolate({
-    inputRange:,
+    inputRange: [0.0, 1.0, 2.0, 3.0, 4.0],
     outputRange: ['0%', '92%', '92%', '0%', '0%'],
   });
   const posHaut = pointLumineux.interpolate({
-    inputRange:,
+    inputRange: [0.0, 1.0, 2.0, 3.0, 4.0],
     outputRange: ['0%', '0%', '88%', '88%', '0%'],
   });
+  
   
   const questionActuelle = questionsJeu[index];
   const couleursBoutons = [COLORS.bleu, COLORS.orange, COLORS.vert, COLORS.violet];
