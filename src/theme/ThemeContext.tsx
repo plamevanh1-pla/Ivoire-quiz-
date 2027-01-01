@@ -1,8 +1,10 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
+ import React, { createContext, useState, useEffect, useContext } from 'react';
+import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+export type ThemeChoice = 'clair' | 'sombre' | 'systeme';
+
 export const LIGHT_THEME = {
-  mode: 'clair',
   orange: '#FF8200',
   vert: '#009A44',
   blanc: '#FFFFFF',
@@ -14,7 +16,6 @@ export const LIGHT_THEME = {
 };
 
 export const DARK_THEME = {
-  mode: 'sombre',
   orange: '#FF8200',
   vert: '#00B350',
   blanc: '#FFFFFF',
@@ -27,29 +28,33 @@ export const DARK_THEME = {
 
 const ThemeContext = createContext({
   theme: LIGHT_THEME,
-  estSombre: false,
-  basculerTheme: () => {},
+  choixTheme: 'systeme' as ThemeChoice,
+  changerTheme: (_c: ThemeChoice) => {},
 });
 
 export const ThemeProvider = ({ children }: any) => {
-  const [estSombre, setEstSombre] = useState(false);
+  const systemScheme = useColorScheme();
+  const [choixTheme, setChoixTheme] = useState<ThemeChoice>('systeme');
 
   useEffect(() => {
-    AsyncStorage.getItem('ivoire_quiz_mode_sombre').then((val) => {
-      if (val === 'true') setEstSombre(true);
+    AsyncStorage.getItem('iq_theme_choice').then((val) => {
+      if (val === 'clair' || val === 'sombre' || val === 'systeme') {
+        setChoixTheme(val);
+      }
     });
   }, []);
 
-  const basculerTheme = async () => {
-    const nouveau = !estSombre;
-    setEstSombre(nouveau);
-    await AsyncStorage.setItem('ivoire_quiz_mode_sombre', String(nouveau));
+  const changerTheme = async (nouveau: ThemeChoice) => {
+    setChoixTheme(nouveau);
+    await AsyncStorage.setItem('iq_theme_choice', nouveau);
   };
 
+  const estSombre =
+    choixTheme === 'sombre' || (choixTheme === 'systeme' && systemScheme === 'dark');
   const theme = estSombre ? DARK_THEME : LIGHT_THEME;
 
   return (
-    <ThemeContext.Provider value={{ theme, estSombre, basculerTheme }}>
+    <ThemeContext.Provider value={{ theme, choixTheme, changerTheme }}>
       {children}
     </ThemeContext.Provider>
   );
