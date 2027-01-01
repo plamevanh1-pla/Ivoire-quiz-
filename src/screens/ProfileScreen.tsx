@@ -99,12 +99,38 @@ export default function ProfileScreen() {
       setMessage('⚠️ Entrez un e-mail valide et un mot de passe de 6 caractères minimum.');
       return;
     }
+
     if (type === 'inscription') {
+      if (!pseudo.trim()) {
+        setMessage('⚠️ Remplis d\'abord ton pseudo en haut de la page avant de créer ton compte.');
+        return;
+      }
+
       const { error } = await supabase.auth.signUp({ email: email.trim(), password: motDePasse });
-      if (error) setMessage('⚠️ Erreur inscription : ' + error.message);
-      else {
-        setConnecte(true);
-        setMessage('✅ Compte créé ! Votre compte Ivoire-quiz est actif.');
+      if (error) {
+        setMessage('⚠️ Erreur inscription : ' + error.message);
+        return;
+      }
+
+      await AsyncStorage.setItem('ivoire_quiz_pseudo', pseudo.trim());
+      await AsyncStorage.setItem('ivoire_quiz_nom', nom.trim());
+      await AsyncStorage.setItem('ivoire_quiz_avatar', avatar);
+
+      const { error: erreurProfil } = await supabase.from('iq_scores_publics').upsert(
+        {
+          pseudo: pseudo.trim(),
+          points_totaux: scoreTotal,
+          parties_jouees: partiesJouees || 1,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'pseudo' }
+      );
+
+      setConnecte(true);
+      if (erreurProfil) {
+        setMessage('✅ Compte créé ! Mais erreur profil Supabase : ' + erreurProfil.message);
+      } else {
+        setMessage(`✅ Compte créé ! Bienvenue ${pseudo.trim()}, ton profil est enregistré.`);
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: motDePasse });
@@ -240,6 +266,9 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         ) : (
           <>
+            <Text style={[styles.label, { color: theme.sousTexte }]}>
+              Pour créer un compte, remplis d'abord ton pseudo en haut, puis ton e-mail et ton mot de passe ici :
+            </Text>
             <TextInput
               style={[styles.input, { color: theme.texte, borderColor: theme.bordure }]}
               value={email}
@@ -267,6 +296,12 @@ export default function ProfileScreen() {
             </View>
           </>
         )}
+
+        {message ? (
+          <Text style={{ color: theme.vert, fontWeight: 'bold', marginTop: 10, textAlign: 'center' }}>
+            {message}
+          </Text>
+        ) : null}
       </View>
       <View style={{ height: 30 }} />
     </ScrollView>
