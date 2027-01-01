@@ -1,4 +1,5 @@
-import React from 'react';
+ import React from 'react';
+import { TouchableOpacity, Text } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -25,12 +26,23 @@ export default function App() {
             headerTitleStyle: { fontWeight: 'bold' },
           }}
         >
-          <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Ivoire-quiz 🇨🇮' }} />
+          <Stack.Screen
+            name="Home"
+            component={HomeScreen}
+            options={({ navigation }) => ({
+              title: 'Ivoire-quiz 🇨🇮',
+              headerRight: () => (
+                <TouchableOpacity onPress={() => navigation.navigate('Settings')} style={{ paddingHorizontal: 8 }}>
+                  <Text style={{ fontSize: 22 }}>⚙️</Text>
+                </TouchableOpacity>
+              ),
+            })}
+          />
           <Stack.Screen name="Quiz" component={QuizScreen} options={{ title: 'Partie en cours' }} />
           <Stack.Screen name="Result" component={ResultScreen} options={{ title: 'Résultat' }} />
           <Stack.Screen name="Leaderboard" component={LeaderboardScreen} options={{ title: 'Classement' }} />
           <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: 'Mon Profil' }} />
-          <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Paramètres & Aide' }} />
+          <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Paramètres' }} />
         </Stack.Navigator>
       </NavigationContainer>
     </ThemeProvider>
