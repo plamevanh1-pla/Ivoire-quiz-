@@ -1,72 +1,279 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { COLORS } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
+import { supabase } from '../config/supabase';
+
+const AVATARS = [
+  { id: 'elephant', icon: '🐘', label: 'Éléphant' },
+  { id: 'lion', icon: '🦁', label: 'Lion' },
+  { id: 'panthere', icon: '🐆', label: 'Panthère' },
+  { id: 'aigle', icon: '🦅', label: 'Aigle' },
+  { id: 'garcon', icon: '👦🏾', label: 'Garçon' },
+  { id: 'fille', icon: '👧🏾', label: 'Fille' },
+  { id: 'homme', icon: '👨🏾', label: 'Homme' },
+  { id: 'femme', icon: '👩🏾', label: 'Femme' },
+  { id: 'etudiant', icon: '👨🏾‍🎓', label: 'Étudiant' },
+  { id: 'etudiante', icon: '👩🏾‍🎓', label: 'Étudiante' },
+  { id: 'prof_h', icon: '👨🏾‍🏫', label: 'Formateur' },
+  { id: 'prof_f', icon: '👩🏾‍🏫', label: 'Formatrice' },
+];
 
 export default function ProfileScreen() {
-  const [pseudo, setPseudo] = useState('Champion CI');
-  const [historique, setHistorique] = useState<any[]>([]);
+  const { theme } = useTheme();
+  const [avatar, setAvatar] = useState('🐘');
+  const [nom, setNom] = useState('');
+  const [pseudo, setPseudo] = useState('');
+  const [email, setEmail] = useState('');
+  const [motDePasse, setMotDePasse] = useState('');
+  const [connecte, setConnecte] = useState(false);
+
+  const [scoreTotal, setScoreTotal] = useState(0);
+  const [partiesJouees, setPartiesJouees] = useState(0);
+  const [bonnesReponses, setBonnesReponses] = useState(0);
 
   useEffect(() => {
-    const charger = async () => {
-      const nom = await AsyncStorage.getItem('ivoire_quiz_pseudo');
-      if (nom) setPseudo(nom);
-      const hist = await AsyncStorage.getItem('ivoire_quiz_historique');
-      if (hist) setHistorique(JSON.parse(hist));
-    };
-    charger();
+    chargerProfil();
   }, []);
 
-  const enregistrerPseudo = async () => {
-    await AsyncStorage.setItem('ivoire_quiz_pseudo', pseudo);
-    Alert.alert('Succès', 'Votre profil a été mis à jour !');
+  const chargerProfil = async () => {
+    try {
+      const p = await AsyncStorage.getItem('ivoire_quiz_pseudo');
+      const n = await AsyncStorage.getItem('ivoire_quiz_nom');
+      const av = await AsyncStorage.getItem('ivoire_quiz_avatar');
+      const histRaw = await AsyncStorage.getItem('ivoire_quiz_historique');
+
+      if (p) setPseudo(p);
+      if (n) setNom(n);
+      if (av) setAvatar(av);
+
+      if (histRaw) {
+        const hist = JSON.parse(histRaw);
+        const totalPts = hist.reduce((acc: number, item: any) => acc + (item.score || 0), 0);
+        setScoreTotal(totalPts);
+        setPartiesJouees(hist.length);
+        setBonnesReponses(Math.round(totalPts / 10));
+      }
+
+      const { data } = await supabase.auth.getUser();
+      if (data?.user) {
+        setConnecte(true);
+        setEmail(data.user.email || '');
+      }
+    } catch (e) {}
   };
 
+  const sauvegarderProfil = async () => {
+    if (!pseudo.trim()) {
+      Alert.alert('Attention', 'Veuillez écrire un pseudo avant de valider.');
+      return;
+    }
+    try {
+      await AsyncStorage.setItem('ivoire_quiz_pseudo', pseudo.trim());
+      await AsyncStorage.setItem('ivoire_quiz_nom', nom.trim());
+      await AsyncStorage.setItem('ivoire_quiz_avatar', avatar);
+
+      await supabase.from('iq_scores_publics').upsert(
+        {
+          pseudo: pseudo.trim(),
+          points_totaux: scoreTotal,
+          parties_jouees: partiesJouees || 1,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'pseudo' }
+      );
+
+      Alert.alert('Profil enregistré !', `Bienvenue ${pseudo.trim()} ! Ton profil est à jour.`);
+    } catch (e) {
+      Alert.alert('Sauvegarde locale', 'Ton pseudo a été enregistré sur ce téléphone.');
+    }
+  };
+  const gererAuth = async (type: 'connexion' | 'inscription') => {
+    if (!email.trim() || motDePasse.length < 6) {
+      Alert.alert('Erreur', 'Entrez un e-mail valide et un mot de passe de 6 caractères minimum.');
+      return;
+    }
+    if (type === 'inscription') {
+      const { error } = await supabase.auth.signUp({ email: email.trim(), password: motDePasse });
+      if (error) Alert.alert('Erreur inscription', error.message);
+      else {
+        setConnecte(true);
+        Alert.alert('Compte créé !', 'Votre compte Ivoire-quiz est actif.');
+      }
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: motDePasse });
+      if (error) Alert.alert('Erreur connexion', error.message);
+      else {
+        setConnecte(true);
+        Alert.alert('Connecté !', 'Bon retour sur Ivoire-quiz.');
+      }
+    }
+  };
+
+  const niveau = scoreTotal >= 500 ? 'Maître CI' : scoreTotal >= 200 ? 'Érudit' : scoreTotal >= 50 ? 'Apprenti' : 'Débutant';
+  const rang = scoreTotal >= 500 ? 'Top 5%' : scoreTotal >= 200 ? 'Top 15%' : scoreTotal >= 50 ? 'Top 40%' : 'Nouveau';
+  const badges = [
+    partiesJouees >= 1 ? '🏅 Première partie' : null,
+    bonnesReponses >= 10 ? '🎯 10 Bonnes réponses' : null,
+    scoreTotal >= 200 ? '👑 Champion Ivoire' : null,
+  ].filter(Boolean);
+
   return (
-    <View style={styles.container}>
-      <View style={styles.card}>
-        <Text style={styles.label}>Votre pseudo de joueur :</Text>
+    <ScrollView style={[styles.container, { backgroundColor: theme.fond }]}>
+      <View style={[styles.card, { backgroundColor: theme.carte, borderColor: theme.bordure }]}>
+        <Text style={[styles.sectionTitre, { color: theme.orange }]}>👤 Mon Identité Joueur</Text>
+
+        <View style={styles.avatarPreviewBox}>
+          <View style={styles.avatarCircle3D}>
+            <Text style={{ fontSize: 44 }}>{avatar}</Text>
+          </View>
+          <Text style={[styles.label, { color: theme.sousTexte }]}>Choisis ton avatar (Animaux ou Personnages) :</Text>
+        </View>
+
+        <View style={styles.avatarGrid}>
+          {AVATARS.map((item) => (
+            <TouchableOpacity
+              key={item.id}
+              style={[
+                styles.avatarBtn,
+                {
+                  borderColor: avatar === item.icon ? theme.orange : theme.bordure,
+                  backgroundColor: avatar === item.icon ? 'rgba(255,130,0,0.12)' : theme.fond,
+                },
+              ]}
+              onPress={() => setAvatar(item.icon)}
+            >
+              <Text style={{ fontSize: 28 }}>{item.icon}</Text>
+              <Text style={[styles.avatarLabel, { color: theme.texte }]}>{item.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={[styles.label, { color: theme.texte }]}>Nom & Prénoms :</Text>
         <TextInput
-          style={styles.input}
+          style={[styles.input, { color: theme.texte, borderColor: theme.bordure }]}
+          value={nom}
+          onChangeText={setNom}
+          placeholder="Ex: Kouassi Jean"
+          placeholderTextColor={theme.sousTexte}
+        />
+
+        <Text style={[styles.label, { color: theme.texte }]}>Pseudo (visible dans le classement) * :</Text>
+        <TextInput
+          style={[styles.input, { color: theme.texte, borderColor: theme.bordure }]}
           value={pseudo}
           onChangeText={setPseudo}
-          placeholder="Entrez votre pseudo"
+          placeholder="Ex: Champion_CI"
+          placeholderTextColor={theme.sousTexte}
         />
-        <TouchableOpacity style={styles.btn} onPress={enregistrerPseudo}>
-          <Text style={styles.btnTexte}>Enregistrer mon profil</Text>
+
+        <TouchableOpacity style={styles.btnVert} onPress={sauvegarderProfil}>
+          <Text style={styles.btnTexte}>💾 Enregistrer mon profil</Text>
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.sectionTitre}>Historique de mes parties</Text>
-      <FlatList
-        data={historique}
-        keyExtractor={(_, i) => String(i)}
-        ListEmptyComponent={<Text style={styles.vide}>Aucune partie enregistrée pour l'instant.</Text>}
-        renderItem={({ item }) => (
-          <View style={styles.histRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.histCat}>{item.categorie}</Text>
-              <Text style={styles.histDate}>{item.date}</Text>
-            </View>
-            <Text style={styles.histScore}>{item.score}/{item.total} pts</Text>
+      <View style={[styles.card, { backgroundColor: theme.carte, borderColor: theme.bordure }]}>
+        <Text style={[styles.sectionTitre, { color: theme.vert }]}>📊 Statistiques & Récompenses</Text>
+        <View style={styles.statsGrid}>
+          <View style={styles.statBox}>
+            <Text style={[styles.statVal, { color: theme.orange }]}>{niveau}</Text>
+            <Text style={[styles.statLab, { color: theme.sousTexte }]}>Niveau</Text>
           </View>
-        )}
-      />
-    </View>
+          <View style={styles.statBox}>
+            <Text style={[styles.statVal, { color: theme.vert }]}>{rang}</Text>
+            <Text style={[styles.statLab, { color: theme.sousTexte }]}>Rang</Text>
+          </View>
+          <View style={styles.statBox}>
+            <Text style={[styles.statVal, { color: theme.texte }]}>{scoreTotal}</Text>
+            <Text style={[styles.statLab, { color: theme.sousTexte }]}>Score total</Text>
+          </View>
+          <View style={styles.statBox}>
+            <Text style={[styles.statVal, { color: theme.texte }]}>{partiesJouees}</Text>
+            <Text style={[styles.statLab, { color: theme.sousTexte }]}>Parties jouées</Text>
+          </View>
+          <View style={styles.statBox}>
+            <Text style={[styles.statVal, { color: theme.vert }]}>{bonnesReponses}</Text>
+            <Text style={[styles.statLab, { color: theme.sousTexte }]}>Bonnes réponses</Text>
+          </View>
+        </View>
+
+        <Text style={[styles.label, { color: theme.texte, marginTop: 12 }]}>Badges débloqués :</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+          {badges.length > 0 ? (
+            badges.map((b, i) => (
+              <View key={i} style={styles.badgePill}>
+                <Text style={{ color: '#009A44', fontWeight: 'bold', fontSize: 12 }}>{b}</Text>
+              </View>
+            ))
+          ) : (
+            <Text style={{ color: theme.sousTexte, fontSize: 13 }}>Joue ta première partie pour débloquer un badge !</Text>
+          )}
+        </View>
+      </View>
+
+      <View style={[styles.card, { backgroundColor: theme.carte, borderColor: theme.bordure }]}>
+        <Text style={[styles.sectionTitre, { color: theme.orange }]}>
+          🔐 {connecte ? `Compte connecté (${email})` : 'Connexion / Créer un compte'}
+        </Text>
+        <TextInput
+          style={[styles.input, { color: theme.texte, borderColor: theme.bordure }]}
+          value={email}
+          onChangeText={setEmail}
+          placeholder="Adresse e-mail"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          placeholderTextColor={theme.sousTexte}
+        />
+        <TextInput
+          style={[styles.input, { color: theme.texte, borderColor: theme.bordure }]}
+          value={motDePasse}
+          onChangeText={setMotDePasse}
+          placeholder="Mot de passe (6 caractères min.)"
+          secureTextEntry
+          placeholderTextColor={theme.sousTexte}
+        />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <TouchableOpacity style={[styles.btnVert, { flex: 1 }]} onPress={() => gererAuth('connexion')}>
+            <Text style={styles.btnTexte}>Connexion</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.btnOrange, { flex: 1 }]} onPress={() => gererAuth('inscription')}>
+            <Text style={styles.btnTexte}>Créer un compte</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+      <View style={{ height: 30 }} />
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.fond, padding: 16 },
-  card: { backgroundColor: COLORS.blanc, padding: 16, borderRadius: 14, marginBottom: 20 },
-  label: { fontSize: 14, fontWeight: 'bold', color: COLORS.texte, marginBottom: 8 },
-  input: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, padding: 12, fontSize: 15, marginBottom: 12 },
-  btn: { backgroundColor: COLORS.orange, padding: 13, borderRadius: 10, alignItems: 'center' },
-  btnTexte: { color: COLORS.blanc, fontWeight: 'bold', fontSize: 15 },
-  sectionTitre: { fontSize: 16, fontWeight: 'bold', color: COLORS.texte, marginBottom: 10 },
-  vide: { textAlign: 'center', color: COLORS.gris, marginTop: 20 },
-  histRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.blanc, padding: 14, borderRadius: 10, marginBottom: 8 },
-  histCat: { fontWeight: 'bold', color: COLORS.texte, fontSize: 14 },
-  histDate: { fontSize: 12, color: COLORS.gris },
-  histScore: { fontWeight: 'bold', color: COLORS.vert, fontSize: 15 },
+  container: { flex: 1, padding: 16 },
+  card: { padding: 16, borderRadius: 14, borderWidth: 1, marginBottom: 16 },
+  sectionTitre: { fontSize: 17, fontWeight: 'bold', marginBottom: 12 },
+  label: { fontSize: 13, fontWeight: 'bold', marginBottom: 6 },
+  avatarPreviewBox: { alignItems: 'center', marginBottom: 12 },
+  avatarCircle3D: {
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: '#FFF5EB',
+    borderWidth: 3,
+    borderColor: '#FF8200',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+    elevation: 4,
+  },
+  avatarGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginBottom: 14 },
+  avatarBtn: { width: '23%', paddingVertical: 8, borderRadius: 12, borderWidth: 2, alignItems: 'center' },
+  avatarLabel: { fontSize: 10, fontWeight: 'bold', marginTop: 3 },
+  input: { borderWidth: 1, borderRadius: 10, padding: 12, fontSize: 15, marginBottom: 12 },
+  btnVert: { backgroundColor: '#009A44', padding: 13, borderRadius: 10, alignItems: 'center' },
+  btnOrange: { backgroundColor: '#FF8200', padding: 13, borderRadius: 10, alignItems: 'center' },
+  btnTexte: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 14 },
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  statBox: { width: '30%', padding: 10, borderRadius: 10, backgroundColor: 'rgba(0,154,68,0.08)', alignItems: 'center' },
+  statVal: { fontSize: 15, fontWeight: 'bold' },
+  statLab: { fontSize: 11, marginTop: 2, textAlign: 'center' },
+  badgePill: { backgroundColor: '#E6F5EC', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
 });
