@@ -1,22 +1,23 @@
 import React, { useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { COLORS } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
 import { supabase } from '../config/supabase';
+
 export default function ResultScreen({ route, navigation }: any) {
+  const { theme } = useTheme();
   const { score, total, categorie } = route.params;
 
-     useEffect(() => {
+  useEffect(() => {
     const sauverTout = async () => {
       try {
-        // 1. Sauvegarde locale
         const brut = await AsyncStorage.getItem('ivoire_quiz_historique');
         const liste = brut ? JSON.parse(brut) : [];
         liste.unshift({ categorie, score, total, date: new Date().toLocaleDateString('fr-FR') });
         await AsyncStorage.setItem('ivoire_quiz_historique', JSON.stringify(liste.slice(0, 20)));
 
-        // 2. Sauvegarde en ligne (Classement général)
         const pseudo = (await AsyncStorage.getItem('ivoire_quiz_pseudo')) || 'Joueur_CI';
+        const avatar = (await AsyncStorage.getItem('ivoire_quiz_avatar')) || '🐘';
         const { data: existant } = await supabase
           .from('iq_scores_publics')
           .select('*')
@@ -27,6 +28,7 @@ export default function ResultScreen({ route, navigation }: any) {
           await supabase
             .from('iq_scores_publics')
             .update({
+              avatar,
               points_totaux: existant.points_totaux + score,
               parties_jouees: existant.parties_jouees + 1,
               updated_at: new Date().toISOString(),
@@ -35,6 +37,7 @@ export default function ResultScreen({ route, navigation }: any) {
         } else {
           await supabase.from('iq_scores_publics').insert({
             pseudo,
+            avatar,
             points_totaux: score,
             parties_jouees: 1,
           });
@@ -45,34 +48,34 @@ export default function ResultScreen({ route, navigation }: any) {
   }, []);
 
   return (
-    <View style={styles.container}>
-      <View style={styles.card}>
-        <Text style={styles.titre}>Partie terminée !</Text>
-        <Text style={styles.cat}>{categorie}</Text>
+    <View style={[styles.container, { backgroundColor: theme.fond }]}>
+      <View style={[styles.card, { backgroundColor: theme.carte, borderColor: theme.bordure }]}>
+        <Text style={[styles.titre, { color: theme.texte }]}>Partie terminée !</Text>
+        <Text style={[styles.cat, { color: theme.orange }]}>{categorie}</Text>
 
-        <View style={styles.cercle}>
-          <Text style={styles.scoreTexte}>{score}</Text>
-          <Text style={styles.totalTexte}>/ {total} pts</Text>
+        <View style={[styles.cercle, { borderColor: theme.vert, backgroundColor: theme.fond }]}>
+          <Text style={[styles.scoreTexte, { color: theme.vert }]}>{score}</Text>
+          <Text style={[styles.totalTexte, { color: theme.sousTexte }]}>/ {total} pts</Text>
         </View>
 
-        <Text style={styles.message}>
+        <Text style={[styles.message, { color: theme.texte }]}>
           {score >= total * 0.7
-            ? 'Félicitations ! Excellent niveau sur la Côte d\'Ivoire.'
-            : 'Bien joué ! Continue de t\'entraîner pour battre le record.'}
+            ? "Félicitations ! Excellent niveau sur la Côte d'Ivoire."
+            : "Bien joué ! Continue de t'entraîner pour battre le record."}
         </Text>
 
         <TouchableOpacity
-          style={styles.btnRejouer}
+          style={[styles.btnRejouer, { backgroundColor: theme.vert }]}
           onPress={() => navigation.replace('Quiz', { categorie })}
         >
           <Text style={styles.btnTexte}>↻ Recommencer ce quiz</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.btnAccueil}
+          style={[styles.btnAccueil, { backgroundColor: theme.orange }]}
           onPress={() => navigation.popToTop()}
         >
-          <Text style={styles.btnAccueilTexte}>Retour à l'accueil</Text>
+          <Text style={styles.btnTexte}>Retour à l'accueil</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -80,26 +83,15 @@ export default function ResultScreen({ route, navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.fond, justifyContent: 'center', padding: 20 },
-  card: { backgroundColor: COLORS.blanc, padding: 26, borderRadius: 18, alignItems: 'center', elevation: 3 },
-  titre: { fontSize: 24, fontWeight: 'bold', color: COLORS.texte, marginBottom: 4 },
-  cat: { fontSize: 13, color: COLORS.orange, fontWeight: 'bold', marginBottom: 20 },
-  cercle: {
-    width: 130,
-    height: 130,
-    borderRadius: 65,
-    borderWidth: 6,
-    borderColor: COLORS.vert,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 20,
-    backgroundColor: '#F4FBF7',
-  },
-  scoreTexte: { fontSize: 34, fontWeight: 'bold', color: COLORS.vert },
-  totalTexte: { fontSize: 14, color: COLORS.gris },
-  message: { textAlign: 'center', fontSize: 15, color: COLORS.texte, marginBottom: 24, lineHeight: 22 },
-  btnRejouer: { backgroundColor: COLORS.vert, width: '100%', padding: 15, borderRadius: 12, alignItems: 'center', marginBottom: 10 },
-  btnTexte: { color: COLORS.blanc, fontWeight: 'bold', fontSize: 16 },
-  btnAccueil: { backgroundColor: COLORS.orange, width: '100%', padding: 15, borderRadius: 12, alignItems: 'center' },
-  btnAccueilTexte: { color: COLORS.blanc, fontWeight: 'bold', fontSize: 16 },
+  container: { flex: 1, justifyContent: 'center', padding: 20 },
+  card: { padding: 26, borderRadius: 18, alignItems: 'center', elevation: 3, borderWidth: 1 },
+  titre: { fontSize: 24, fontWeight: 'bold', marginBottom: 4 },
+  cat: { fontSize: 13, fontWeight: 'bold', marginBottom: 20 },
+  cercle: { width: 130, height: 130, borderRadius: 65, borderWidth: 6, justifyContent: 'center', alignItems: 'center', marginBottom: 20 },
+  scoreTexte: { fontSize: 34, fontWeight: 'bold' },
+  totalTexte: { fontSize: 14 },
+  message: { textAlign: 'center', fontSize: 15, marginBottom: 24, lineHeight: 22 },
+  btnRejouer: { width: '100%', padding: 15, borderRadius: 12, alignItems: 'center', marginBottom: 10 },
+  btnTexte: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 16 },
+  btnAccueil: { width: '100%', padding: 15, borderRadius: 12, alignItems: 'center' },
 });
