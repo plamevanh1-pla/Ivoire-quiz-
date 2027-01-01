@@ -1,11 +1,13 @@
- import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { COLORS } from '../theme/colors';
 import { supabase } from '../config/supabase';
 
 export default function LeaderboardScreen() {
   const [joueurs, setJoueurs] = useState<any[]>([]);
   const [chargement, setChargement] = useState(true);
+  const [monPseudo, setMonPseudo] = useState('');
 
   useEffect(() => {
     chargerClassement();
@@ -13,9 +15,12 @@ export default function LeaderboardScreen() {
 
   const chargerClassement = async () => {
     setChargement(true);
+    const p = await AsyncStorage.getItem('ivoire_quiz_pseudo');
+    if (p) setMonPseudo(p);
+
     const { data, error } = await supabase
       .from('iq_scores_publics')
-      .select('*')
+      .select('id, pseudo, avatar, points_totaux, parties_jouees')
       .order('points_totaux', { ascending: false })
       .limit(30);
 
@@ -24,6 +29,9 @@ export default function LeaderboardScreen() {
     }
     setChargement(false);
   };
+
+  const niveauDe = (points: number) =>
+    points >= 500 ? '👑 Maître CI' : points >= 200 ? '🏆 Érudit' : points >= 50 ? '⭐ Apprenti' : '🌱 Débutant';
 
   return (
     <View style={styles.container}>
@@ -37,23 +45,36 @@ export default function LeaderboardScreen() {
       ) : (
         <FlatList
           data={joueurs}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => String(item.id)}
           contentContainerStyle={{ padding: 16 }}
           ListEmptyComponent={
             <Text style={styles.vide}>Aucun joueur enregistré pour le moment. Sois le premier à jouer !</Text>
           }
-          renderItem={({ item, index }) => (
-            <View style={styles.row}>
-              <View style={[styles.rang, { backgroundColor: index < 3 ? COLORS.orange : COLORS.vert }]}>
-                <Text style={styles.rangTexte}>{index === 0 ? '👑' : index + 1}</Text>
+          renderItem={({ item, index }) => {
+            const cEstMoi = item.pseudo === monPseudo;
+            return (
+              <View style={[styles.row, cEstMoi && styles.rowMoi]}>
+                <View style={[styles.rang, { backgroundColor: index < 3 ? COLORS.orange : COLORS.vert }]}>
+                  <Text style={styles.rangTexte}>{index === 0 ? '👑' : index + 1}</Text>
+                </View>
+
+                <View style={styles.avatarCercle}>
+                  <Text style={{ fontSize: 26 }}>{item.avatar || '🐘'}</Text>
+                </View>
+
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pseudo}>
+                    {item.pseudo}{cEstMoi ? ' (Toi)' : ''}
+                  </Text>
+                  <Text style={styles.parties}>
+                    {niveauDe(item.points_totaux || 0)} • {item.parties_jouees} partie(s)
+                  </Text>
+                </View>
+
+                <Text style={styles.points}>{item.points_totaux} pts</Text>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.pseudo}>{item.pseudo}</Text>
-                <Text style={styles.parties}>{item.parties_jouees} partie(s) jouée(s)</Text>
-              </View>
-              <Text style={styles.points}>{item.points_totaux} pts</Text>
-            </View>
-          )}
+            );
+          }}
         />
       )}
     </View>
@@ -74,9 +95,15 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 10,
   },
-  rang: { width: 34, height: 34, borderRadius: 17, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
+  rowMoi: { borderWidth: 2, borderColor: COLORS.orange, backgroundColor: '#FFF5EB' },
+  rang: { width: 34, height: 34, borderRadius: 17, justifyContent: 'center', alignItems: 'center', marginRight: 10 },
   rangTexte: { color: COLORS.blanc, fontWeight: 'bold' },
+  avatarCercle: {
+    width: 48, height: 48, borderRadius: 24,
+    backgroundColor: '#FFF5EB', borderWidth: 2, borderColor: COLORS.orange,
+    justifyContent: 'center', alignItems: 'center', marginRight: 12,
+  },
   pseudo: { fontSize: 16, fontWeight: 'bold', color: COLORS.texte },
-  parties: { fontSize: 12, color: COLORS.gris },
+  parties: { fontSize: 12, color: COLORS.gris, marginTop: 2 },
   points: { fontSize: 16, fontWeight: 'bold', color: COLORS.orange },
 });
