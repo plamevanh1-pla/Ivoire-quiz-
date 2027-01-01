@@ -22,7 +22,7 @@ export default function SettingsScreen() {
         onPress={() => setModalApparence(true)}
       >
         <View style={{ flex: 1 }}>
-          <Text style={[styles.dossierTitre, { color: theme.texte }]}>🎨 Apparence</Text>
+          <Text style={[styles.dossierTitre, { color: theme.texte }]}> Apparence</Text>
           <Text style={[styles.dossierSous, { color: theme.sousTexte }]}>Mode actuel : {libelleTheme}</Text>
         </View>
         <Text style={{ color: theme.orange, fontWeight: 'bold', fontSize: 16 }}>Modifier ▾</Text>
@@ -34,7 +34,7 @@ export default function SettingsScreen() {
         onPress={() => basculerDossier('aide')}
       >
         <View style={{ flex: 1 }}>
-          <Text style={[styles.dossierTitre, { color: theme.texte }]}>📁 Comment utiliser Ivoire-quiz</Text>
+          <Text style={[styles.dossierTitre, { color: theme.texte }]}> Comment utiliser Ivoire-quiz</Text>
           <Text style={[styles.dossierSous, { color: theme.sousTexte }]}>Appuyer pour ouvrir le guide</Text>
         </View>
         <Text style={{ color: theme.vert, fontWeight: 'bold', fontSize: 18 }}>
@@ -58,7 +58,7 @@ export default function SettingsScreen() {
         onPress={() => basculerDossier('confidentialite')}
       >
         <View style={{ flex: 1 }}>
-          <Text style={[styles.dossierTitre, { color: theme.texte }]}>📁 Politique de confidentialité</Text>
+          <Text style={[styles.dossierTitre, { color: theme.texte }]}> Politique de confidentialité</Text>
           <Text style={[styles.dossierSous, { color: theme.sousTexte }]}>Appuyer pour consulter</Text>
         </View>
         <Text style={{ color: theme.vert, fontWeight: 'bold', fontSize: 18 }}>
@@ -109,6 +109,14 @@ export default function SettingsScreen() {
           </View>
         </View>
       </Modal>
+    <View style={{ alignItems: 'center', marginTop: 30, marginBottom: 20 }}>
+  <Text style={{ color: theme.sousTexte, fontSize: 13 }}>
+    © 2027 Ivoire Quiz • Côte d'Ivoire 
+  </Text>
+  <Text style={{ color: theme.sousTexte, fontSize: 12, marginTop: 4 }}>
+    Tous droits réservés
+  </Text>
+</View>
     </ScrollView>
   );
 }
