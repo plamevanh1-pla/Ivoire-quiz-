@@ -74,7 +74,7 @@ export default function ProfileScreen() {
       await AsyncStorage.setItem('ivoire_quiz_nom', nom.trim());
       await AsyncStorage.setItem('ivoire_quiz_avatar', avatar);
       const { error } = await supabase.from('iq_scores_publics').upsert(
-        { pseudo: pseudo.trim(), points_totaux: scoreTotal, parties_jouees: partiesJouees || 1, updated_at: new Date().toISOString() },
+      { pseudo: pseudo.trim(), avatar: avatar, points_totaux: scoreTotal, parties_jouees: partiesJouees || 1, updated_at: new Date().toISOString() },
         { onConflict: 'pseudo' }
       );
       if (error) {
@@ -106,7 +106,7 @@ export default function ProfileScreen() {
       await AsyncStorage.setItem('ivoire_quiz_nom', nom.trim());
       await AsyncStorage.setItem('ivoire_quiz_avatar', avatar);
       await supabase.from('iq_scores_publics').upsert(
-        { pseudo: pseudo.trim(), points_totaux: scoreTotal, parties_jouees: partiesJouees || 1, updated_at: new Date().toISOString() },
+      { pseudo: pseudo.trim(), avatar: avatar, points_totaux: scoreTotal, parties_jouees: partiesJouees || 1, updated_at: new Date().toISOString() },
         { onConflict: 'pseudo' }
       );
       setConnecte(true);
